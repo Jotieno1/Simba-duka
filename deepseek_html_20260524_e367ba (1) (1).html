@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Simba Duka | Glass Morphism - Customer Shop & Admin Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18.2.0/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        .slide-in { animation: slideIn 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .modal-in { animation: modalIn 0.25s ease-out; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+        button { cursor: pointer; transition: all 0.2s ease; }
+        button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.03); }
+        .product-card-hover { transition: transform 0.25s ease, box-shadow 0.3s; }
+        .product-card-hover:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -12px rgba(0,0,0,0.2); }
+        input, textarea, select {
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #0f6e3f;
+            box-shadow: 0 0 0 3px rgba(15,110,63,0.1);
+        }
+        .header-gradient {
+            background: linear-gradient(135deg, #0f6e3f 0%, #1a8a4d 50%, #fbbf24 100%);
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 16px 20px;
+            z-index: 100;
+            border-top: 1px solid #e5e7eb;
+        }
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            border-radius: 40px;
+            transition: all 0.2s;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .bottom-nav-item.active {
+            background: #0f6e3f;
+            color: white;
+        }
+        .bottom-nav-item span:first-child { font-size: 22px; }
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 85%;
+            max-width: 320px;
+            background: white;
+            z-index: 200;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 2px 0 20px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .side-menu.open { transform: translateX(0); }
+        .menu-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 199;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease;
+        }
+        .menu-overlay.visible { opacity: 1; visibility: visible; }
+        .profile-header {
+            background: linear-gradient(135deg, #0f6e3f, #1a8a4d);
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: white;
+        }
+        .menu-item-side {
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s;
+            border-bottom: 1px solid #f0f0f0;
+            font-weight: 500;
+            color: #374151;
+        }
+        .menu-item-side:hover { background: #f5f5f5; transform: translateX(4px); }
+        .category-scroll {
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+        .category-scroll::-webkit-scrollbar { height: 3px; }
+        .category-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        .category-scroll::-webkit-scrollbar-thumb { background: #0f6e3f; border-radius: 10px; }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+        }
+        .image-preview-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .image-preview { position: relative; width: 80px; height: 80px; border-radius: 12px; overflow: hidden; border: 2px solid #e5e7eb; }
+        .image-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-image { position: absolute; top: -8px; right: -8px; background: red; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; }
+        .notification-toast { position: fixed; top: 20px; right: 20px; z-index: 1000; animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        /* Glass Morphism Styles for Landing Page */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            33% { transform: translateY(-15px) translateX(10px); }
+            66% { transform: translateY(10px) translateX(-8px); }
+        }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.3); }
+            70% { box-shadow: 0 0 0 25px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(16px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .glass-button {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.3s ease;
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .safaricom-btn {
+            background: linear-gradient(135deg, #1a8a4d 0%, #0f6e3f 100%);
+            border: none;
+            box-shadow: 0 4px 15px rgba(15, 110, 63, 0.3);
+        }
+        .safaricom-btn:hover {
+            background: linear-gradient(135deg, #1a9a55 0%, #117a45 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 110, 63, 0.4);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #FFFFFF, #FBBF24, #FFFFFF);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shimmer 4s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .floating-shape {
+            position: absolute;
+            background: radial-gradient(circle, rgba(251,191,36,0.25) 0%, rgba(15,110,63,0.1) 100%);
+            border-radius: 50%;
+            filter: blur(40px);
+            animation: floatSlow 8s ease-in-out infinite;
+        }
+        .hero-badge {
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(4px);
+            border-radius: 100px;
+            padding: 0.25rem 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // Shared storage keys
+        const STORAGE_KEYS = {
+            PRODUCTS: 'simba_products',
+            PICKUP_LOCATIONS: 'simba_locations',
+            ORDERS: 'simba_orders',
+            USERS: 'simba_users',
+            CATEGORY_SUBS: 'simba_category_subs'
+        };
+
+        const defaultImages = [
+            "https://images.unsplash.com/photo-1647427060118-4911c9821b82?q=80&w=400&auto=format",
+            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=400&auto=format",
+            "https://images.unsplash.com/photo-1583394838336-acd977736f90?q=80&w=400&auto=format",
+            "https://images.unsplash.com/photo-1603791440384-56cd371ee9a2?q=80&w=400&auto=format"
+        ];
+
+        const initialProducts = [
+            { id: 1, name: 'Safaricom 5G Router', category: 'Internet Devices', subCategory: '5G Device', price: 8499, stock: 12, images: [defaultImages[0]], description: 'Ultra-fast 5G connectivity for home and office.' },
+            { id: 2, name: 'TECNO Spark 20', category: 'Smartphones', subCategory: 'Android', price: 18999, stock: 7, images: [defaultImages[1]], description: 'Affordable smartphone with AI camera, 5000mAh battery.' },
+            { id: 3, name: 'Bluetooth Earbuds', category: 'Accessories', subCategory: 'Audio', price: 2499, stock: 15, images: [defaultImages[2]], description: 'Premium wireless earbuds with noise cancellation.' },
+            { id: 4, name: 'Airtime Voucher', category: 'Airtime', subCategory: 'Talk Time', price: 1000, stock: 200, images: [defaultImages[3]], description: 'Instant talk time for all networks.' },
+            { id: 5, name: 'Samsung Galaxy A15', category: 'Smartphones', subCategory: 'Android', price: 24999, stock: 5, images: [defaultImages[1]], description: 'Samsung Galaxy A15 with 6.5" display, 50MP camera.' },
+            { id: 6, name: 'iPhone 13', category: 'Smartphones', subCategory: 'iOS', price: 64999, stock: 3, images: [defaultImages[1]], description: 'Apple iPhone 13 with A15 Bionic chip.' },
+            { id: 7, name: 'Fast Charger 65W', category: 'Accessories', subCategory: 'Chargers', price: 1999, stock: 25, images: [defaultImages[2]], description: 'GaN fast charger, compatible with USB-C devices.' },
+            { id: 8, name: 'Data Bundle 10GB', category: 'Airtime', subCategory: 'Data Bundles', price: 500, stock: 500, images: [defaultImages[3]], description: '10GB data bundle for all networks.' }
+        ];
+
+        const defaultLocations = ['Nairobi CBD - Moi Avenue', 'Westlands - Sarit Centre', 'Mombasa - City Mall', 'Kisumu - Mega Plaza', 'Nakuru - Westside Mall'];
+        const defaultUsers = [
+            { id: 'admin', email: 'admin@simba.com', password: 'admin123', role: 'super_admin', name: 'Super Admin' },
+            { id: 'manager', email: 'manager@simba.com', password: 'mgr123', role: 'manager', name: 'Manager' }
+        ];
+        const defaultCategorySubs = {
+            'Internet Devices': ['4G Device', '5G Device', 'Fiber Router'],
+            'Smartphones': ['Android', 'iOS', 'Feature Phone'],
+            'Accessories': ['Audio', 'Chargers', 'Cases', 'Screen Protectors'],
+            'Airtime': ['Talk Time', 'Data Bundles', 'SMS Packs']
+        };
+        const categories = ['All', 'Internet Devices', 'Smartphones', 'Accessories', 'Airtime'];
+        const categorySubsMap = defaultCategorySubs;
+
+        const fileToDataURL = (file) => new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(file);
+        });
+
+        // ==================== CUSTOMER SHOP COMPONENT ====================
+        const ShopApp = ({ onBackToLanding, themeSettings, setThemeSettings, customerAvatar, setCustomerAvatar }) => {
+            const [products, setProducts] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                return saved ? JSON.parse(saved) : initialProducts;
+            });
+            const [locations, setLocations] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.PICKUP_LOCATIONS);
+                return saved ? JSON.parse(saved) : defaultLocations;
+            });
+            const [orders, setOrders] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                return saved ? JSON.parse(saved) : [];
+            });
+            const [cart, setCart] = useState([]);
+            const [search, setSearch] = useState('');
+            const [selectedCategory, setSelectedCategory] = useState('All');
+            const [selectedSubCategory, setSelectedSubCategory] = useState('All');
+            const [showCart, setShowCart] = useState(false);
+            const [showLocations, setShowLocations] = useState(false);
+            const [showPromos, setShowPromos] = useState(false);
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [checkoutName, setCheckoutName] = useState('');
+            const [checkoutPhone, setCheckoutPhone] = useState('');
+            const [selectedLocation, setSelectedLocation] = useState('');
+            const [showThemeSettings, setShowThemeSettings] = useState(false);
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            
+            useEffect(() => {
+                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+                localStorage.setItem(STORAGE_KEYS.PICKUP_LOCATIONS, JSON.stringify(locations));
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+            }, [products, locations, orders]);
+            
+            const addToCart = (product) => {
+                if (product.stock <= 0) return;
+                const existing = cart.find(item => item.id === product.id);
+                if (existing) {
+                    if (existing.quantity + 1 > product.stock) return;
+                    setCart(cart.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
+                } else {
+                    setCart([...cart, { ...product, quantity: 1 }]);
+                }
+            };
+            
+            const updateQuantity = (id, change) => {
+                const product = products.find(p => p.id === id);
+                const cartItem = cart.find(item => item.id === id);
+                if (change > 0 && cartItem && cartItem.quantity + change > product.stock) return;
+                setCart(cart.map(item => item.id === id ? { ...item, quantity: item.quantity + change } : item).filter(item => item.quantity > 0));
+            };
+            
+            const removeFromCart = (id) => setCart(cart.filter(item => item.id !== id));
+            const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            
+            const checkout = () => {
+                if (!checkoutName || !checkoutPhone || !selectedLocation) {
+                    alert('Please fill all fields');
+                    return;
+                }
+                if (cart.length === 0) {
+                    alert('Cart is empty');
+                    return;
+                }
+                const newOrder = {
+                    id: Date.now(),
+                    customerName: checkoutName,
+                    phone: checkoutPhone,
+                    location: selectedLocation,
+                    items: cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.price, total: i.price * i.quantity })),
+                    total: cartTotal,
+                    date: new Date().toLocaleString(),
+                    status: 'completed',
+                    timestamp: Date.now()
+                };
+                const updatedOrders = [newOrder, ...orders];
+                setOrders(updatedOrders);
+                const updatedProducts = products.map(p => {
+                    const cartItem = cart.find(i => i.id === p.id);
+                    if (cartItem) return { ...p, stock: p.stock - cartItem.quantity };
+                    return p;
+                });
+                setProducts(updatedProducts);
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(updatedOrders));
+                alert(`✅ Order placed!\n${checkoutName}\nTotal: KES ${cartTotal.toLocaleString()}\nPickup: ${selectedLocation}`);
+                setCart([]);
+                setShowCart(false);
+                setCheckoutName('');
+                setCheckoutPhone('');
+                setSelectedLocation('');
+            };
+            
+            const handleAvatarUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setCustomerAvatar(reader.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+            
+            const promos = [
+                { id: 1, title: "Weekend Flash Sale", desc: "Up to 30% off on smartphones!" },
+                { id: 2, title: "5G Router Bundle", desc: "Buy router, get accessories free" },
+                { id: 3, title: "Airtime Bonus", desc: "Buy KES 1000 get KES 100 free" }
+            ];
+            
+            const filteredProducts = products.filter(p => 
+                p.name.toLowerCase().includes(search.toLowerCase()) && 
+                (selectedCategory === 'All' || p.category === selectedCategory) &&
+                (selectedSubCategory === 'All' || p.subCategory === selectedSubCategory)
+            );
+            
+            const availableSubs = selectedCategory !== 'All' ? (categorySubsMap[selectedCategory] || []) : [];
+            
+            return (
+                <div className="min-h-screen bg-gray-50 pb-24">
+                    <div className={`menu-overlay ${isMenuOpen ? 'visible' : ''}`} onClick={() => setIsMenuOpen(false)}></div>
+                    <div className={`side-menu ${isMenuOpen ? 'open' : ''}`}>
+                        <div className="profile-header">
+                            <img src={customerAvatar} className="w-20 h-20 rounded-full border-3 border-white mx-auto mb-3 object-cover shadow-lg"/>
+                            <p className="font-bold text-lg">Simba Customer</p>
+                            <p className="text-sm opacity-90">Premium Member</p>
+                            <p className="text-xs opacity-75 mt-1">simba@customer.com</p>
+                        </div>
+                        <div className="flex-1 bg-white">
+                            <button onClick={() => { setIsMenuOpen(false); setShowThemeSettings(true); }} className="menu-item-side w-full text-left"><span className="text-2xl">🎨</span><span>Theme Settings</span></button>
+                            <button onClick={() => { setIsMenuOpen(false); setShowLocations(true); }} className="menu-item-side w-full text-left"><span className="text-2xl">📍</span><span>Pickup Locations</span></button>
+                            <div className="menu-item-side flex-col items-start gap-1 border-b-0"><div className="flex items-center gap-3 w-full"><span className="text-2xl">🖼️</span><span>Change Avatar</span></div><input type="file" accept="image/*" onChange={handleAvatarUpload} className="text-xs w-full border rounded-lg p-2 mt-2"/></div>
+                            <button onClick={() => { setIsMenuOpen(false); onBackToLanding(); }} className="menu-item-side w-full text-left text-orange-600 border-t mt-2"><span className="text-2xl">🏠</span><span>Back to Landing</span></button>
+                        </div>
+                    </div>
+                    
+                    <div className="header-gradient text-white px-5 py-3 flex justify-between items-center sticky top-0 z-40 shadow-lg">
+                        <button onClick={() => setIsMenuOpen(true)} className="bg-white/20 p-2 rounded-full hover:bg-white/30 transition"><span className="text-xl">☰</span></button>
+                        <h1 className="text-xl font-bold">Simba Duka</h1>
+                        <div className="flex gap-3">
+                            <button onClick={() => setShowPromos(true)} className="bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-3 py-1 rounded-full text-sm font-bold transition">🎁</button>
+                            <button onClick={() => setShowCart(true)} className="relative bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-4 py-1 rounded-xl font-bold transition">🛒 {cart.length}</button>
+                        </div>
+                    </div>
+                    
+                    {selectedCategory !== 'All' && availableSubs.length > 0 && (
+                        <div className="bg-white border-b border-gray-200 px-4 py-3 sticky top-[60px] z-30 shadow-sm">
+                            <div className="flex gap-2 overflow-x-auto category-scroll">
+                                <button onClick={() => setSelectedSubCategory('All')} className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${selectedSubCategory === 'All' ? 'bg-green-600 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>All {selectedCategory}</button>
+                                {availableSubs.map(sub => <button key={sub} onClick={() => setSelectedSubCategory(sub)} className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${selectedSubCategory === sub ? 'bg-green-600 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>{sub}</button>)}
+                            </div>
+                        </div>
+                    )}
+                    
+                    <div className="sticky top-[60px] z-20 bg-white px-4 py-3 shadow-sm border-b border-gray-100">
+                        <input type="text" placeholder="Search products by name..." value={search} onChange={e => setSearch(e.target.value)} className="w-full border border-gray-200 rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition"/>
+                    </div>
+                    
+                    <div className="p-4 pb-24">
+                        {filteredProducts.length === 0 ? (
+                            <div className="text-center py-20 text-gray-500"><span className="text-6xl block mb-4">🔍</span><p className="text-lg font-medium">No products found</p><button onClick={() => { setSearch(''); setSelectedCategory('All'); setSelectedSubCategory('All'); }} className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg text-sm">Clear Filters</button></div>
+                        ) : (
+                            <>
+                                <p className="text-sm text-gray-500 mb-3">Found {filteredProducts.length} products</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                                    {filteredProducts.map(p => (
+                                        <div key={p.id} className="bg-white rounded-2xl overflow-hidden shadow-lg product-card-hover">
+                                            <img src={p.images[0]} className="h-48 w-full object-cover cursor-pointer" onClick={() => setSelectedProduct(p)}/>
+                                            <div className="p-4">
+                                                <h3 className="font-bold text-lg">{p.name}</h3>
+                                                <p className="text-xs text-gray-500 mt-0.5">{p.subCategory}</p>
+                                                <p className="text-gray-500 text-sm mt-2 line-clamp-2">{p.description}</p>
+                                                <div className="flex justify-between items-center mt-3">
+                                                    <div><span className="text-2xl font-bold" style={{color: themeSettings.primaryColor}}>KES {p.price.toLocaleString()}</span><p className={`text-xs ${p.stock > 0 ? 'text-green-600' : 'text-red-500'}`}>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</p></div>
+                                                    <button onClick={() => setSelectedProduct(p)} className="px-4 py-2 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition" style={{backgroundColor: themeSettings.primaryColor}}>👁️ View</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                    
+                    <div className="bottom-nav">
+                        {categories.map(cat => (
+                            <button key={cat} onClick={() => { setSelectedCategory(cat); setSelectedSubCategory('All'); }} className={`bottom-nav-item ${selectedCategory === cat ? 'active' : ''}`}>
+                                <span>{cat === 'All' ? '🏠' : cat === 'Internet Devices' ? '🌐' : cat === 'Smartphones' ? '📱' : cat === 'Accessories' ? '🎧' : '💳'}</span>
+                                <span className="text-xs">{cat === 'All' ? 'Home' : cat === 'Internet Devices' ? 'Internet' : cat === 'Smartphones' ? 'Phones' : cat}</span>
+                            </button>
+                        ))}
+                    </div>
+                    
+                    {selectedProduct && (
+                        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setSelectedProduct(null)}>
+                            <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-auto modal-in" onClick={e => e.stopPropagation()}>
+                                <img src={selectedProduct.images[0]} className="w-full h-64 object-cover rounded-t-2xl"/>
+                                <div className="p-6"><h2 className="text-2xl font-bold mb-2">{selectedProduct.name}</h2><p className="text-gray-600 mb-4 leading-relaxed">{selectedProduct.description}</p><div className="flex justify-between items-center mb-5"><span className="text-3xl font-bold" style={{color: themeSettings.primaryColor}}>KES {selectedProduct.price.toLocaleString()}</span><span className={`px-3 py-1 rounded-full text-sm font-medium ${selectedProduct.stock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{selectedProduct.stock > 0 ? `${selectedProduct.stock} in stock` : 'Out of Stock'}</span></div><button onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} disabled={selectedProduct.stock === 0} className="w-full py-3 rounded-xl text-white font-bold text-lg transition" style={{backgroundColor: selectedProduct.stock > 0 ? themeSettings.primaryColor : '#9ca3af'}}>🛒 {selectedProduct.stock > 0 ? 'Add to Cart' : 'Out of Stock'}</button></div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {showCart && (
+                        <div className="fixed top-0 right-0 h-full w-full md:w-[450px] bg-white shadow-2xl z-50 overflow-auto slide-in">
+                            <div className="p-5 border-b flex justify-between items-center sticky top-0 bg-white"><h2 className="text-xl font-bold">Your Cart ({cart.length})</h2><button onClick={() => setShowCart(false)} className="text-2xl w-8 h-8 rounded-full hover:bg-gray-100">✕</button></div>
+                            <div className="p-5">{cart.map(i => (<div key={i.id} className="flex gap-3 border-b py-3"><img src={i.images[0]} className="w-16 h-16 rounded-lg object-cover"/><div className="flex-1"><p className="font-semibold">{i.name}</p><p className="font-bold text-sm" style={{color: themeSettings.primaryColor}}>KES {i.price.toLocaleString()}</p><div className="flex items-center gap-2 mt-2"><button onClick={() => updateQuantity(i.id, -1)} className="bg-gray-200 w-7 h-7 rounded-full hover:bg-gray-300 transition">-</button><span className="font-medium w-6 text-center">{i.quantity}</span><button onClick={() => updateQuantity(i.id, 1)} className="bg-gray-200 w-7 h-7 rounded-full hover:bg-gray-300 transition">+</button><button onClick={() => removeFromCart(i.id)} className="text-red-500 text-sm ml-2 hover:text-red-700">Remove</button></div></div></div>))}{cart.length === 0 && <div className="text-center py-10 text-gray-500">Your cart is empty</div>}</div>
+                            {cart.length > 0 && (<div className="p-5 border-t sticky bottom-0 bg-white shadow-lg"><div className="flex justify-between text-xl font-bold mb-4"><span>Total:</span><span style={{color: themeSettings.primaryColor}}>KES {cartTotal.toLocaleString()}</span></div><input placeholder="Full name" value={checkoutName} onChange={e => setCheckoutName(e.target.value)} className="w-full border rounded-xl p-3 mb-3"/><input placeholder="Phone number" value={checkoutPhone} onChange={e => setCheckoutPhone(e.target.value)} className="w-full border rounded-xl p-3 mb-3"/><select value={selectedLocation} onChange={e => setSelectedLocation(e.target.value)} className="w-full border rounded-xl p-3 mb-4"><option value="">Select pickup branch</option>{locations.map(l => <option key={l}>{l}</option>)}</select><button onClick={checkout} className="w-full text-white py-3 rounded-xl font-bold transition hover:opacity-90" style={{backgroundColor: themeSettings.primaryColor}}>✅ Place Order</button></div>)}
+                        </div>
+                    )}
+                    
+                    {showLocations && (<div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowLocations(false)}><div className="bg-white rounded-2xl p-6 max-w-md w-full modal-in"><h3 className="text-xl font-bold mb-3">📍 Pickup Branches</h3><div className="max-h-80 overflow-auto">{locations.map(l => <div key={l} className="py-2 border-b text-gray-700">{l}</div>)}</div><button onClick={() => setShowLocations(false)} className="mt-4 w-full py-2 bg-gray-100 rounded-xl hover:bg-gray-300 transition">Close</button></div></div>)}
+                    {showPromos && (<div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={() => setShowPromos(false)}><div className="bg-white rounded-2xl max-w-lg w-full p-6 modal-in"><h2 className="text-2xl font-bold mb-3">🔥 Hot Promos</h2>{promos.map(p => (<div key={p.id} className="bg-gradient-to-r from-orange-400 to-red-500 p-4 rounded-xl mb-3 text-white"><h3 className="font-bold text-lg">{p.title}</h3><p className="text-sm opacity-90">{p.desc}</p></div>))}<button onClick={() => setShowPromos(false)} className="w-full mt-3 py-2 bg-gray-200 rounded-xl hover:bg-gray-300 transition">Close</button></div></div>)}
+                    {showThemeSettings && (<div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setShowThemeSettings(false)}><div className="bg-white rounded-2xl max-w-md w-full p-6 modal-in"><h2 className="text-xl font-bold mb-3">🎨 Theme Settings</h2><label className="block mb-2 font-medium text-gray-700">Primary Color</label><input type="color" value={themeSettings.primaryColor} onChange={e => setThemeSettings({...themeSettings, primaryColor: e.target.value})} className="w-full h-12 mb-4 rounded border cursor-pointer"/><button onClick={() => setShowThemeSettings(false)} className="w-full py-2 bg-gray-200 rounded-xl hover:bg-gray-300 transition">Close</button></div></div>)}
+                </div>
+            );
+        };
+
+        // ==================== ADMIN PORTAL COMPONENT ====================
+        const AdminApp = ({ onBackToLanding }) => {
+            const [products, setProducts] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                return saved ? JSON.parse(saved) : initialProducts;
+            });
+            const [locations, setLocations] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.PICKUP_LOCATIONS);
+                return saved ? JSON.parse(saved) : defaultLocations;
+            });
+            const [users, setUsers] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.USERS);
+                return saved ? JSON.parse(saved) : defaultUsers;
+            });
+            const [orders, setOrders] = useState(() => {
+                const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                return saved ? JSON.parse(saved) : [];
+            });
+            const [categorySubs, setCategorySubs] = useState(defaultCategorySubs);
+            const [currentAdmin, setCurrentAdmin] = useState(null);
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [adminSection, setAdminSection] = useState('dashboard');
+            const [excelData, setExcelData] = useState([]);
+            const [showExcelModal, setShowExcelModal] = useState(false);
+            const [newLocation, setNewLocation] = useState('');
+            const [locationSearch, setLocationSearch] = useState('');
+            const [notifMessage, setNotifMessage] = useState('');
+            const [newAdminEmail, setNewAdminEmail] = useState('');
+            const [newAdminPassword, setNewAdminPassword] = useState('');
+            const [newAdminRole, setNewAdminRole] = useState('manager');
+            const [selectedCategoryForSub, setSelectedCategoryForSub] = useState('Internet Devices');
+            const [newSubCategory, setNewSubCategory] = useState('');
+            const [showPreviewModal, setShowPreviewModal] = useState(false);
+            const [pendingProducts, setPendingProducts] = useState(null);
+            const [pendingLocations, setPendingLocations] = useState(null);
+            const [pendingNotification, setPendingNotification] = useState('');
+            const [editingProduct, setEditingProduct] = useState(null);
+            const [editName, setEditName] = useState('');
+            const [editCategory, setEditCategory] = useState('');
+            const [editSubCategory, setEditSubCategory] = useState('');
+            const [editPrice, setEditPrice] = useState('');
+            const [editStock, setEditStock] = useState('');
+            const [editDescription, setEditDescription] = useState('');
+            const [editTempImages, setEditTempImages] = useState([]);
+            const [showEditModal, setShowEditModal] = useState(false);
+            const [showOrderNotification, setShowOrderNotification] = useState(false);
+            const [latestOrder, setLatestOrder] = useState(null);
+            
+            useEffect(() => {
+                const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                if (savedOrders) {
+                    const parsedOrders = JSON.parse(savedOrders);
+                    if (parsedOrders.length > orders.length) {
+                        const newOrder = parsedOrders[0];
+                        setLatestOrder(newOrder);
+                        setShowOrderNotification(true);
+                        setTimeout(() => setShowOrderNotification(false), 8000);
+                    }
+                    setOrders(parsedOrders);
+                }
+            }, []);
+            
+            useEffect(() => {
+                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+                localStorage.setItem(STORAGE_KEYS.PICKUP_LOCATIONS, JSON.stringify(locations));
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+                localStorage.setItem(STORAGE_KEYS.CATEGORY_SUBS, JSON.stringify(categorySubs));
+            }, [products, locations, users, orders, categorySubs]);
+            
+            const publishChanges = () => {
+                if (pendingProducts) setProducts(pendingProducts);
+                if (pendingLocations) setLocations(pendingLocations);
+                if (pendingNotification) alert(`📢 Notification sent to customers: ${pendingNotification}`);
+                setShowPreviewModal(false);
+                setPendingProducts(null);
+                setPendingLocations(null);
+                setPendingNotification('');
+            };
+            
+            const handleEditImagesUpload = async (e) => {
+                const files = Array.from(e.target.files);
+                if (editTempImages.length + files.length > 10) { alert('Maximum 10 images'); return; }
+                const newPreviews = [];
+                for (const file of files) { newPreviews.push(await fileToDataURL(file)); }
+                setEditTempImages([...editTempImages, ...newPreviews]);
+            };
+            const removeEditImage = (index) => setEditTempImages(editTempImages.filter((_, i) => i !== index));
+            const openEditModal = (product) => {
+                setEditingProduct(product);
+                setEditName(product.name);
+                setEditCategory(product.category);
+                setEditSubCategory(product.subCategory || 'General');
+                setEditPrice(product.price.toString());
+                setEditStock(product.stock.toString());
+                setEditDescription(product.description || '');
+                setEditTempImages(product.images);
+                setShowEditModal(true);
+            };
+            const saveProductEdit = () => {
+                const updatedProducts = products.map(p => p.id === editingProduct.id ? { ...p, name: editName, category: editCategory, subCategory: editSubCategory, price: Number(editPrice), stock: Number(editStock), description: editDescription, images: editTempImages.length > 0 ? editTempImages : [defaultImages[0]] } : p);
+                setPendingProducts(updatedProducts);
+                setShowPreviewModal(true);
+                setShowEditModal(false);
+                setEditingProduct(null);
+                setEditTempImages([]);
+            };
+            const deleteProduct = (id) => { if (confirm('Delete this product?')) { setPendingProducts(products.filter(p => p.id !== id)); setShowPreviewModal(true); } };
+            const addLocation = () => { if (newLocation.trim() && !locations.includes(newLocation.trim())) { setPendingLocations([...locations, newLocation.trim()]); setShowPreviewModal(true); setNewLocation(''); } };
+            const removeLocation = (loc) => { if (locations.length <= 1) return alert('Keep at least one location'); setPendingLocations(locations.filter(l => l !== loc)); setShowPreviewModal(true); };
+            const addSubCategory = () => { if (!newSubCategory.trim()) return; const current = categorySubs[selectedCategoryForSub] || []; if (current.includes(newSubCategory.trim())) return alert('Sub-category exists'); setCategorySubs({ ...categorySubs, [selectedCategoryForSub]: [...current, newSubCategory.trim()] }); setNewSubCategory(''); };
+            const removeSubCategory = (cat, sub) => setCategorySubs({ ...categorySubs, [cat]: categorySubs[cat].filter(s => s !== sub) });
+            const createAdmin = () => { if (!newAdminEmail || !newAdminPassword) return; if (users.find(u => u.email === newAdminEmail)) return alert('Email exists'); setUsers([...users, { id: Date.now().toString(), email: newAdminEmail, password: newAdminPassword, role: newAdminRole, name: `${newAdminRole} Admin` }]); setNewAdminEmail(''); setNewAdminPassword(''); };
+            const deleteUser = (userId) => { if (userId === currentAdmin?.id) return alert("Cannot delete yourself"); setUsers(users.filter(u => u.id !== userId)); };
+            const handleExcelUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+                    const newProducts = json.map((row, idx) => ({ id: Date.now() + idx, name: row['Product Name'] || row['Name'] || row['name'] || 'Unnamed', category: row['Category'] || row['category'] || 'Accessories', subCategory: row['Sub Category'] || row['subCategory'] || 'General', price: parseFloat(row['Price'] || row['price'] || 0), stock: parseInt(row['Stock'] || row['stock'] || 0), description: row['Description'] || row['description'] || 'No description', images: [defaultImages[idx % defaultImages.length]] })).filter(p => p.price > 0);
+                    setExcelData(newProducts);
+                    setShowExcelModal(true);
+                };
+                reader.readAsArrayBuffer(file);
+            };
+            const importExcelProducts = () => { setPendingProducts([...products, ...excelData]); setShowPreviewModal(true); setShowExcelModal(false); setExcelData([]); };
+            const adminLogin = (e) => { e.preventDefault(); const email = e.target.email.value; const pwd = e.target.password.value; const user = users.find(u => u.email === email && u.password === pwd); if (user) { setCurrentAdmin(user); setIsLoggedIn(true); } else { alert('Invalid credentials'); } };
+            const logout = () => { setIsLoggedIn(false); setCurrentAdmin(null); };
+            const stats = { totalProducts: products.length, totalStock: products.reduce((s, p) => s + p.stock, 0), outOfStock: products.filter(p => p.stock === 0).length, lowStock: products.filter(p => p.stock > 0 && p.stock <= 5).length, totalSales: orders.reduce((s, o) => s + o.total, 0), totalOrders: orders.length };
+            const canEditProducts = currentAdmin && (currentAdmin.role === 'super_admin' || currentAdmin.role === 'manager');
+            const canManageLocations = currentAdmin && (currentAdmin.role === 'super_admin' || currentAdmin.role === 'manager');
+            const isSuperAdmin = currentAdmin?.role === 'super_admin';
+            
+            const PreviewModal = () => (<div className="fixed inset-0 bg-black/70 z-[200] flex items-center justify-center p-4" onClick={() => setShowPreviewModal(false)}><div className="bg-white rounded-2xl max-w-md w-full p-6 modal-in" onClick={e => e.stopPropagation()}><h2 className="text-2xl font-bold mb-3 text-green-700">👁️ Preview Changes</h2><p className="text-gray-600 mb-4">Review before publishing to all customers.</p><div className="bg-gray-100 p-3 rounded-xl mb-4">{pendingProducts && <p className="text-sm">📦 Product inventory updated</p>}{pendingLocations && <p className="text-sm">📍 Pickup locations modified</p>}{pendingNotification && <p className="text-sm">📢 New notification: {pendingNotification}</p>}</div><div className="flex gap-3"><button onClick={publishChanges} className="flex-1 py-2 rounded-xl text-white font-bold bg-green-600">✅ Publish</button><button onClick={() => setShowPreviewModal(false)} className="flex-1 py-2 rounded-xl bg-gray-200">Cancel</button></div></div></div>);
+            const EditProductModal = () => (<div className="fixed inset-0 bg-black/70 z-[200] flex items-center justify-center p-4" onClick={() => setShowEditModal(false)}><div className="bg-white rounded-2xl max-w-2xl w-full p-6 modal-in max-h-[85vh] overflow-auto" onClick={e => e.stopPropagation()}><h2 className="text-2xl font-bold mb-4 text-green-700">✏️ Edit Product</h2><div className="space-y-4"><input type="text" placeholder="Product Name" value={editName} onChange={e => setEditName(e.target.value)} className="w-full border rounded-xl p-3"/><select value={editCategory} onChange={e => setEditCategory(e.target.value)} className="w-full border rounded-xl p-3">{categories.slice(1).map(c => <option key={c}>{c}</option>)}</select><input type="text" placeholder="Sub Category" value={editSubCategory} onChange={e => setEditSubCategory(e.target.value)} className="w-full border rounded-xl p-3"/><div className="grid grid-cols-2 gap-3"><input type="number" placeholder="Price (KES)" value={editPrice} onChange={e => setEditPrice(e.target.value)} className="border rounded-xl p-3"/><input type="number" placeholder="Stock" value={editStock} onChange={e => setEditStock(e.target.value)} className="border rounded-xl p-3"/></div><textarea rows="3" placeholder="Description" value={editDescription} onChange={e => setEditDescription(e.target.value)} className="w-full border rounded-xl p-3"></textarea><div className="border-2 border-dashed rounded-xl p-4 bg-gray-50"><label className="font-semibold block mb-2">Product Images (Max 10)</label><input type="file" multiple accept="image/*" onChange={handleEditImagesUpload} className="w-full text-sm"/><div className="image-preview-grid">{editTempImages.map((img, idx) => (<div key={idx} className="image-preview"><img src={img} alt="preview"/><button onClick={() => removeEditImage(idx)} className="remove-image">✕</button></div>))}</div></div><div className="flex gap-3"><button onClick={saveProductEdit} className="flex-1 py-3 rounded-xl text-white font-bold bg-green-600">💾 Save Changes</button><button onClick={() => setShowEditModal(false)} className="flex-1 py-3 rounded-xl bg-gray-200">Cancel</button></div></div></div></div>);
+            
+            if (!isLoggedIn) {
+                return (
+                    <div className="min-h-screen bg-cover bg-center relative" style={{backgroundImage: 'url(https://images.unsplash.com/photo-1559067663-372bb1d74c8e?q=80&w=1600&auto=format)'}}>
+                        <div className="absolute inset-0 bg-gradient-to-r from-green-900/80 to-emerald-800/80"></div>
+                        <div className="relative z-10 flex items-center justify-center min-h-screen px-4">
+                            <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 modal-in">
+                                <button onClick={onBackToLanding} className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl">✕</button>
+                                <div className="text-center mb-6"><div className="bg-gradient-to-r from-green-600 to-emerald-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg"><span className="text-3xl">👑</span></div><h1 className="text-2xl font-bold text-gray-800">Admin Portal</h1><p className="text-gray-500 text-sm mt-1">Simba Duka Management System</p></div>
+                                <form onSubmit={adminLogin}><input type="email" name="email" placeholder="Email Address" className="w-full border rounded-xl p-3 mb-3 focus:ring-2 focus:ring-green-400" required /><input type="password" name="password" placeholder="Password" className="w-full border rounded-xl p-3 mb-4 focus:ring-2 focus:ring-green-400" required /><button type="submit" className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold text-lg transition shadow-md">Login to Dashboard</button><p className="text-xs text-center mt-4 text-gray-500">Demo: admin@simba.com / admin123 | manager@simba.com / mgr123</p></form>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+            
+            const menuItems = [{ id: 'dashboard', label: '📊', name: 'Dashboard', allowed: true }, { id: 'products', label: '📦', name: 'Products', allowed: canEditProducts }, { id: 'locations', label: '📍', name: 'Locations', allowed: canManageLocations }, { id: 'subcategories', label: '🏷️', name: 'Sub Cats', allowed: isSuperAdmin }, { id: 'broadcast', label: '📢', name: 'Notify', allowed: true }, { id: 'admins', label: '👥', name: 'Admins', allowed: isSuperAdmin }, { id: 'orders', label: '📋', name: 'Orders', allowed: true }];
+            
+            return (
+                <div className="min-h-screen bg-gray-100 pb-24">
+                    <div className="header-gradient text-white px-6 py-4 sticky top-0 z-40 shadow-lg"><div className="flex justify-between items-center"><h1 className="text-2xl font-bold">Simba Admin Portal</h1><div className="flex items-center gap-3"><span className="bg-white/20 px-3 py-1 rounded-full text-sm">{currentAdmin?.role.toUpperCase()}</span><button onClick={logout} className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm transition shadow-md">Logout</button><button onClick={onBackToLanding} className="bg-yellow-500 hover:bg-yellow-600 px-4 py-2 rounded-lg text-sm transition shadow-md">🏠 Landing</button></div></div></div>
+                    {showOrderNotification && latestOrder && (<div className="notification-toast bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl max-w-sm"><div className="flex items-center gap-3"><span className="text-2xl">🛒</span><div><p className="font-bold">New Order Received!</p><p className="text-sm">{latestOrder.customerName} - KES {latestOrder.total.toLocaleString()}</p></div></div></div>)}
+                    <div className="p-6 pb-24"><div className="bg-white rounded-2xl shadow-xl p-6 min-h-[500px]">
+                        {adminSection === 'dashboard' && (<div><h2 className="text-2xl font-bold mb-6">Statistics Dashboard</h2><div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8"><div className="stats-card"><div className="text-2xl font-bold text-green-600">{stats.totalProducts}</div><div className="text-gray-500 text-sm">Products</div></div><div className="stats-card"><div className="text-2xl font-bold text-blue-600">{stats.totalStock}</div><div className="text-gray-500 text-sm">Total Stock</div></div><div className="stats-card"><div className="text-2xl font-bold text-red-600">{stats.outOfStock}</div><div className="text-gray-500 text-sm">Out of Stock</div></div><div className="stats-card"><div className="text-2xl font-bold text-purple-600">KES {stats.totalSales.toLocaleString()}</div><div className="text-gray-500 text-sm">Revenue</div></div><div className="stats-card"><div className="text-2xl font-bold text-indigo-600">{stats.totalOrders}</div><div className="text-gray-500 text-sm">Orders</div></div></div><h3 className="font-bold text-lg mb-3">📋 Recent Orders</h3>{orders.slice(0,10).map(o => (<div key={o.id} className="border-b py-3 flex justify-between items-center"><div><p className="font-semibold">{o.customerName} - KES {o.total.toLocaleString()}</p><p className="text-sm text-gray-500">{o.date} | {o.location}</p></div><span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Completed</span></div>))}{orders.length === 0 && <p className="text-gray-500">No orders yet</p>}</div>)}
+                        {adminSection === 'products' && (<div><div className="flex flex-wrap gap-3 mb-6"><label className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl cursor-pointer font-semibold transition">📂 Import Excel<input type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} className="hidden"/></label><p className="text-sm text-gray-500 self-center">Excel columns: Name, Category, Sub Category, Price, Stock, Description</p></div><div className="space-y-3 max-h-[500px] overflow-auto">{products.map(p => (<div key={p.id} className="flex justify-between items-center p-4 border rounded-xl hover:shadow-md transition bg-white"><div className="flex items-center gap-3"><img src={p.images[0]} className="w-12 h-12 rounded-lg object-cover"/><div><p className="font-semibold">{p.name}</p><p className="text-sm text-gray-500">{p.category} / {p.subCategory} | KES {p.price.toLocaleString()} | Stock: {p.stock}</p></div></div><div className="flex gap-2"><button onClick={() => openEditModal(p)} className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm transition">✏️ Edit</button><button onClick={() => deleteProduct(p.id)} className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm transition">Delete</button></div></div>))}</div></div>)}
+                        {adminSection === 'locations' && (<div><div className="flex gap-3 mb-4"><input type="text" placeholder="New branch location" value={newLocation} onChange={e => setNewLocation(e.target.value)} className="flex-1 border rounded-xl px-4 py-3 focus:ring-2 focus:ring-green-400"/><button onClick={addLocation} className="bg-green-600 hover:bg-green-700 text-white px-6 rounded-xl transition">Add</button></div><input type="text" placeholder="Search branches..." value={locationSearch} onChange={e => setLocationSearch(e.target.value)} className="w-full border rounded-xl px-4 py-3 mb-4 focus:ring-2 focus:ring-green-400"/><div className="space-y-2">{locations.filter(l => l.toLowerCase().includes(locationSearch.toLowerCase())).map(l => (<div key={l} className="flex justify-between p-3 border rounded-xl bg-white"><span>{l}</span><button onClick={() => removeLocation(l)} className="text-red-500 hover:text-red-700 text-sm">Remove</button></div>))}</div></div>)}
+                        {adminSection === 'subcategories' && (<div><div className="mb-4"><label className="font-bold block mb-2">Select Category</label><select value={selectedCategoryForSub} onChange={e => setSelectedCategoryForSub(e.target.value)} className="w-full border rounded-xl p-3">{categories.slice(1).map(c => <option key={c}>{c}</option>)}</select></div><div className="flex gap-3 mb-4"><input type="text" value={newSubCategory} onChange={e => setNewSubCategory(e.target.value)} placeholder="New sub-category name" className="flex-1 border rounded-xl p-3"/><button onClick={addSubCategory} className="bg-green-600 hover:bg-green-700 text-white px-5 rounded-xl transition">+ Add</button></div><h3 className="font-semibold mb-2">Current Sub-Categories:</h3><div className="space-y-2">{categorySubs[selectedCategoryForSub]?.map(sub => (<div key={sub} className="flex justify-between p-2 border-b"><span>{sub}</span><button onClick={() => removeSubCategory(selectedCategoryForSub, sub)} className="text-red-500 hover:text-red-700 text-sm">Remove</button></div>))}</div></div>)}
+                        {adminSection === 'broadcast' && (<div><textarea rows="5" value={notifMessage} onChange={e => setNotifMessage(e.target.value)} placeholder="📢 Type message to all customers about new products, promotions, or updates..." className="w-full border rounded-xl p-4 focus:ring-2 focus:ring-green-400"></textarea><button onClick={() => { if (notifMessage.trim()) { setPendingNotification(notifMessage); setShowPreviewModal(true); setNotifMessage(''); } }} className="mt-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-8 py-3 rounded-xl font-semibold transition">📨 Preview & Send</button></div>)}
+                        {adminSection === 'admins' && (<div><div className="grid md:grid-cols-4 gap-3 mb-5"><input placeholder="Email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)} className="border p-3 rounded"/><input placeholder="Password" value={newAdminPassword} onChange={e => setNewAdminPassword(e.target.value)} className="border p-3 rounded"/><select value={newAdminRole} onChange={e => setNewAdminRole(e.target.value)} className="border p-3 rounded"><option value="manager">Manager</option></select><button onClick={createAdmin} className="bg-green-700 hover:bg-green-800 text-white py-3 rounded transition">Create Admin</button></div><div className="space-y-2">{users.map(u => (<div key={u.id} className="flex justify-between p-3 border rounded-xl bg-white"><span>{u.email} <span className="text-xs bg-gray-200 px-2 py-1 rounded ml-2">{u.role}</span></span>{u.id !== currentAdmin?.id && <button onClick={() => deleteUser(u.id)} className="text-red-500 hover:text-red-700 text-sm">Delete</button>}</div>))}</div></div>)}
+                        {adminSection === 'orders' && (<div><h2 className="text-xl font-bold mb-4">All Orders ({orders.length})</h2><div className="space-y-3 max-h-[500px] overflow-auto">{orders.map(o => (<div key={o.id} className="border rounded-xl p-4 bg-white hover:shadow-md transition"><div className="flex justify-between items-start"><div><p className="font-semibold text-lg">{o.customerName}</p><p className="text-sm text-gray-500">{o.date}</p><p className="text-sm text-gray-500 mt-1">📍 {o.location}</p><p className="text-sm mt-2">📦 {o.items.map(i => `${i.name} x${i.quantity}`).join(', ')}</p></div><div className="text-right"><p className="text-xl font-bold text-green-700">KES {o.total.toLocaleString()}</p><span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Completed</span></div></div></div>))}{orders.length === 0 && <p className="text-gray-500 text-center py-10">No orders yet</p>}</div></div>)}
+                    </div></div>
+                    <div className="bottom-nav">{menuItems.filter(i => i.allowed).map(item => (<button key={item.id} onClick={() => setAdminSection(item.id)} className={`bottom-nav-item ${adminSection === item.id ? 'active' : ''}`}><span>{item.label}</span><span>{item.name}</span></button>))}</div>
+                    {showExcelModal && (<div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowExcelModal(false)}><div className="bg-white rounded-2xl max-w-2xl w-full p-6 modal-in" onClick={e => e.stopPropagation()}><h2 className="text-2xl font-bold mb-4">📊 Import {excelData.length} Products</h2><div className="space-y-2 mb-4 max-h-[400px] overflow-auto">{excelData.map(p => (<div key={p.id} className="p-3 border rounded"><p className="font-semibold">{p.name}</p><p className="text-sm">{p.category} | KES {p.price} | Stock: {p.stock}</p></div>))}</div><div className="flex gap-3"><button onClick={importExcelProducts} className="flex-1 bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 transition">Import All</button><button onClick={() => setShowExcelModal(false)} className="flex-1 bg-gray-200 py-3 rounded-xl hover:bg-gray-300 transition">Cancel</button></div></div></div>)}
+                    {showPreviewModal && <PreviewModal />}
+                    {showEditModal && <EditProductModal />}
+                </div>
+            );
+        };
+
+        // ==================== GLASS MORPHISM LANDING PAGE ====================
+        const App = () => {
+            const [view, setView] = useState('landing');
+            const [themeSettings, setThemeSettings] = useState({ primaryColor: '#0f6e3f', secondaryColor: '#fbbf24' });
+            const [customerAvatar, setCustomerAvatar] = useState('https://cdn-icons-png.flaticon.com/512/3135/3135715.png');
+            
+            if (view === 'shop') {
+                return <ShopApp onBackToLanding={() => setView('landing')} themeSettings={themeSettings} setThemeSettings={setThemeSettings} customerAvatar={customerAvatar} setCustomerAvatar={setCustomerAvatar} />;
+            }
+            if (view === 'admin') {
+                return <AdminApp onBackToLanding={() => setView('landing')} />;
+            }
+            
+            return (
+                <div className="fixed inset-0 z-50 overflow-hidden">
+                    {/* Cinematic Background with gradient overlay */}
+                    <div className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105" 
+                         style={{backgroundImage: 'url(https://images.unsplash.com/photo-1531297484001-80022131f5a1?q=80&w=2020&auto=format)'}}>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#0a2e1a]/80 via-[#0f6e3f]/70 to-[#0a4c2c]/80"></div>
+                    
+                    {/* Glass Morphism Floating Shapes */}
+                    <div className="floating-shape w-96 h-96 top-20 -left-20 opacity-30"></div>
+                    <div className="floating-shape w-80 h-80 bottom-10 -right-20 opacity-25" style={{animationDelay: '2s'}}></div>
+                    <div className="floating-shape w-64 h-64 top-1/3 right-[15%] opacity-20" style={{animationDelay: '4s'}}></div>
+                    
+                    {/* Animated Orbs */}
+                    <div className="absolute top-[10%] left-[5%] w-32 h-32 bg-yellow-400/20 rounded-full blur-2xl animate-pulse"></div>
+                    <div className="absolute bottom-[15%] right-[8%] w-40 h-40 bg-green-400/20 rounded-full blur-2xl animate-pulse" style={{animationDelay: '1s'}}></div>
+                    
+                    {/* Floating Tech Icons */}
+                    <div className="absolute top-[20%] left-[12%] text-6xl floating-icon opacity-30">📡</div>
+                    <div className="absolute bottom-[30%] right-[10%] text-5xl floating-icon opacity-30" style={{animationDelay: '0.7s'}}>🚀</div>
+                    <div className="absolute top-[40%] right-[5%] text-4xl floating-icon opacity-25" style={{animationDelay: '1.3s'}}>⚡</div>
+                    
+                    <div className="relative z-10 h-full flex items-center justify-center p-4">
+                        {/* Main Glass Card */}
+                        <div className="max-w-2xl w-full glass-card overflow-hidden transform transition-all duration-500 hover:scale-[1.02]">
+                            {/* Brand Header with Glass Effect */}
+                            <div className="relative px-6 py-5 text-center border-b border-white/20">
+                                <div className="absolute inset-0 bg-white/5 backdrop-blur-sm"></div>
+                                <div className="relative flex flex-col items-center gap-2">
+                                    <div className="hero-badge mb-1">
+                                        <span className="text-yellow-300 text-lg">✦</span>
+                                        <span className="text-white text-xs font-semibold tracking-wider">OFFICIAL SAFARICOM PARTNER</span>
+                                        <span className="text-yellow-300 text-lg">✦</span>
+                                    </div>
+                                    <div className="flex items-center justify-center gap-3">
+                                        <div className="text-6xl filter drop-shadow-2xl simba-lion animate-bounce">🦁</div>
+                                        <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                                            <span className="text-white drop-shadow-lg">SIMBA</span>
+                                            <span className="gradient-text"> DUKA</span>
+                                        </h1>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="p-8 md:p-10">
+                                {/* Hero Message - Removed "The Pride of African Technology" */}
+                                <div className="text-center mb-8">
+                                    <p className="text-white/90 text-lg md:text-xl leading-relaxed font-medium">
+                                        Experience the future of mobile shopping with <span className="text-yellow-300 font-bold">authentic devices</span>, 
+                                        <span className="text-yellow-300 font-bold"> lightning-fast 5G</span>, and 
+                                        <span className="text-yellow-300 font-bold"> premium accessories</span>.
+                                    </p>
+                                </div>
+                                
+                                {/* Glass Feature Grid */}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+                                    <div className="glass-button rounded-xl p-3 text-center">
+                                        <div className="text-2xl mb-1">✅</div>
+                                        <p className="text-white text-xs font-semibold">100% Genuine</p>
+                                    </div>
+                                    <div className="glass-button rounded-xl p-3 text-center">
+                                        <div className="text-2xl mb-1">🚚</div>
+                                        <p className="text-white text-xs font-semibold">Same-Day Pickup</p>
+                                    </div>
+                                    <div className="glass-button rounded-xl p-3 text-center">
+                                        <div className="text-2xl mb-1">💳</div>
+                                        <p className="text-white text-xs font-semibold">M-Pesa & Card</p>
+                                    </div>
+                                    <div className="glass-button rounded-xl p-3 text-center">
+                                        <div className="text-2xl mb-1">⭐</div>
+                                        <p className="text-white text-xs font-semibold">4.9/5 Rating</p>
+                                    </div>
+                                </div>
+                                
+                                {/* Action Buttons - Smaller size, Safaricom themed colors */}
+                                <div className="space-y-3">
+                                    <button 
+                                        onClick={() => setView('shop')} 
+                                        className="safaricom-btn w-full text-white font-bold py-3 rounded-xl text-base transition-all flex items-center justify-center gap-2 shadow-lg"
+                                    >
+                                        <span className="text-xl">🛍️</span>
+                                        Enter Customer Shop
+                                        <span className="text-base">→</span>
+                                    </button>
+                                    
+                                    <button 
+                                        onClick={() => setView('admin')} 
+                                        className="glass-button w-full text-white font-semibold py-2.5 rounded-xl text-sm transition-all flex items-center justify-center gap-2 hover:bg-white/20"
+                                    >
+                                        <span className="text-lg">👑</span>
+                                        Admin Portal
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
